@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>로그인 - HomeTender</title>
+	<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+	<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+	<link href="/css/style.css" rel="stylesheet">
+</head>
+<body>
+	<!-- 공통 상단 Navbar -->
+	<div id="navbar-container"></div>
+
+	<main class="container py-5">
+		<div class="row justify-content-center">
+			<div class="col-12 col-sm-10 col-md-7 col-lg-5">
+				<div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+					<div class="p-4 text-white text-center" style="background: linear-gradient(135deg, #111521 0%, #1e273d 100%);">
+						<i class="bi bi-cup-straw text-warning fs-1"></i>
+						<h1 class="h4 fw-bold mt-2 mb-1">HomeTender 로그인</h1>
+						<p class="small text-white-50 mb-0">나만의 홈바 재료 관리와 맞춤형 레시피 추천을 시작하세요.</p>
+					</div>
+
+					<div class="card-body p-4 p-md-4">
+						<!-- 상태 안내 알림 (회원가입 완료 / 로그인 필요) -->
+						<div id="login-info-alert" class="alert d-none small" role="alert"></div>
+
+						<!-- 로그인 오류 알림 -->
+						<div id="login-error-alert" class="alert alert-danger d-none small" role="alert"></div>
+
+						<form id="login-form" novalidate>
+							<div class="mb-3">
+								<label for="username" class="form-label small fw-semibold text-secondary">아이디</label>
+								<div class="input-group">
+									<span class="input-group-text bg-light"><i class="bi bi-person text-secondary"></i></span>
+									<input type="text" id="username" name="username" class="form-control"
+										   placeholder="아이디를 입력하세요" autocomplete="username" required autofocus>
+								</div>
+							</div>
+
+							<div class="mb-4">
+								<label for="password" class="form-label small fw-semibold text-secondary">비밀번호</label>
+								<div class="input-group">
+									<span class="input-group-text bg-light"><i class="bi bi-lock text-secondary"></i></span>
+									<input type="password" id="password" name="password" class="form-control"
+										   placeholder="비밀번호를 입력하세요" autocomplete="current-password" required>
+								</div>
+							</div>
+
+							<button type="submit" id="btn-login-submit" class="btn btn-ht-accent w-100 py-2 rounded-3">
+								<i class="bi bi-box-arrow-in-right me-1"></i>로그인
+							</button>
+						</form>
+
+						<hr class="my-4">
+
+						<div class="text-center small text-secondary">
+							아직 회원이 아니신가요?
+							<a href="/register.html" class="fw-semibold text-decoration-none text-warning-emphasis ms-1">
+								회원가입하기
+							</a>
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+	</main>
+
+	<!-- 공통 하단 Footer -->
+	<div id="footer-container"></div>
+
+	<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+	<script src="/js/common.js"></script>
+	<script>
+		document.addEventListener("DOMContentLoaded", function () {
+			var params = new URLSearchParams(window.location.search);
+			var infoAlertEl = document.getElementById("login-info-alert");
+			var errorAlertEl = document.getElementById("login-error-alert");
+			var formEl = document.getElementById("login-form");
+			var submitBtn = document.getElementById("btn-login-submit");
+
+			// URL 파라미터에 따른 안내 메시지 표시
+			if (params.get("registered") === "true") {
+				infoAlertEl.className = "alert alert-success small";
+				infoAlertEl.innerHTML =
+					'<i class="bi bi-check-circle-fill me-1"></i>회원가입이 완료되었습니다. 가입하신 계정으로 로그인해 주세요.';
+			} else if (params.get("error") === "login_required") {
+				infoAlertEl.className = "alert alert-warning small";
+				infoAlertEl.innerHTML =
+					'<i class="bi bi-exclamation-triangle-fill me-1"></i>로그인이 필요한 페이지입니다. 먼저 로그인해 주세요.';
+			}
+
+			formEl.addEventListener("submit", async function (event) {
+				event.preventDefault();
+				errorAlertEl.classList.add("d-none");
+
+				var username = document.getElementById("username").value.trim();
+				var password = document.getElementById("password").value;
+
+				if (!username || !password) {
+					showError("아이디와 비밀번호를 모두 입력해 주세요.");
+					return;
+				}
+
+				var originalHtml = submitBtn.innerHTML;
+				submitBtn.disabled = true;
+				submitBtn.innerHTML =
+					'<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>로그인 중...';
+
+				try {
+					var response = await fetch("/api/auth/login", {
+						method: "POST",
+						headers: { "Content-Type": "application/json" },
+						credentials: "same-origin",
+						body: JSON.stringify({
+							username: username,
+							password: password
+						})
+					});
+
+					var data = await response.json().catch(function () { return {}; });
+
+					if (!response.ok) {
+						showError(data.message || "로그인에 실패했습니다.");
+						return;
+					}
+
+					// 로그인 성공 시 메인 페이지로 이동
+					window.location.href = "/index.html";
+				} catch (error) {
+					console.error("로그인 요청 오류:", error);
+					showError("서버와 통신하는 중 오류가 발생했습니다.");
+				} finally {
+					submitBtn.disabled = false;
+					submitBtn.innerHTML = originalHtml;
+				}
+			});
+
+			function showError(message) {
+				errorAlertEl.innerHTML =
+					'<i class="bi bi-x-circle-fill me-1"></i>' + window.escapeHtml(message);
+				errorAlertEl.classList.remove("d-none");
+			}
+		});
+	</script>
+</body>
+</html>

@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>칵테일 상세 레시피 - HomeTender</title>
+	<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+	<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+	<link href="/css/style.css" rel="stylesheet">
+</head>
+<body>
+	<!-- 공통 상단 Navbar -->
+	<div id="navbar-container"></div>
+
+	<main class="container py-4 py-md-5">
+		<!-- 브레드크럼 -->
+		<nav aria-label="breadcrumb" class="mb-4">
+			<ol class="breadcrumb mb-0 small">
+				<li class="breadcrumb-item"><a href="/index.html" class="text-decoration-none">홈</a></li>
+				<li class="breadcrumb-item"><a href="/cocktails.html" class="text-decoration-none">칵테일 레시피</a></li>
+				<li class="breadcrumb-item active" aria-current="page" id="breadcrumb-name">상세 정보</li>
+			</ol>
+		</nav>
+
+		<!-- 로딩 상태 -->
+		<div id="detail-loading" class="text-center py-5">
+			<div class="spinner-border text-warning" role="status">
+				<span class="visually-hidden">로딩 중...</span>
+			</div>
+			<p class="text-secondary small mt-2 mb-0">칵테일 상세 레시피를 불러오는 중입니다...</p>
+		</div>
+
+		<!-- 상세 본문 -->
+		<div id="detail-content" class="d-none">
+			<div class="row g-4 align-items-start">
+				<!-- 좌측: 고화질 칵테일 이미지 -->
+				<div class="col-lg-5">
+					<div class="detail-image-card">
+						<img id="detail-thumb" src="" alt="칵테일 이미지" class="detail-image">
+					</div>
+				</div>
+
+				<!-- 우측: 이름, 배지, 정규화 재료 표, 제조 방법 -->
+				<div class="col-lg-7">
+					<div class="mb-3">
+						<div class="d-flex flex-wrap align-items-center gap-2 mb-2" id="detail-badges"></div>
+						<h1 id="detail-name" class="display-6 fw-bold text-dark mb-1"></h1>
+						<p class="text-secondary small mb-0" id="detail-meta-line"></p>
+					</div>
+
+					<!-- 정규화된 재료 & 계량 테이블 -->
+					<div class="detail-section-card p-4 mb-4">
+						<div class="d-flex justify-content-between align-items-center mb-3">
+							<h2 class="h5 fw-bold mb-0">
+								<i class="bi bi-list-check text-warning me-2"></i>재료 및 계량
+							</h2>
+							<span class="small text-secondary">
+								<i class="bi bi-hand-index-thumb me-1"></i>재료 클릭 시 관련 레시피 검색
+							</span>
+						</div>
+						<div class="table-responsive">
+							<table class="table table-hover align-middle mb-0">
+								<thead class="table-light">
+									<tr>
+										<th style="width: 60px;">#</th>
+										<th>재료명</th>
+										<th class="text-end">계량 / 용량</th>
+										<th id="th-owned-status" class="text-center d-none" style="width: 100px;">보유 상태</th>
+									</tr>
+								</thead>
+								<tbody id="detail-ingredients-body"></tbody>
+							</table>
+						</div>
+					</div>
+
+					<!-- 제조 방법 카드 -->
+					<div class="detail-section-card p-4">
+						<h2 class="h5 fw-bold mb-3">
+							<i class="bi bi-journal-text text-warning me-2"></i>제조 방법 (Instructions)
+						</h2>
+						<p id="detail-instructions" class="instructions-text mb-0"></p>
+					</div>
+				</div>
+			</div>
+
+			<!-- 하단 액션 버튼 -->
+			<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-5 pt-4 border-top">
+				<a href="/cocktails.html" class="btn btn-outline-dark px-4">
+					<i class="bi bi-arrow-left me-1"></i>목록으로 돌아가기
+				</a>
+				<button type="button" id="btn-another-random" class="btn btn-ht-accent px-4">
+					<i class="bi bi-shuffle me-1"></i>다른 랜덤 칵테일 보기
+				</button>
+			</div>
+		</div>
+	</main>
+
+	<!-- 공통 하단 Footer -->
+	<div id="footer-container"></div>
+
+	<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+	<script src="/js/common.js"></script>
+	<script>
+		document.addEventListener("DOMContentLoaded", async function () {
+			var params = new URLSearchParams(window.location.search);
+			var cocktailId = (params.get("id") || "").trim();
+
+			if (!cocktailId) {
+				alert("잘못된 접근입니다. 칵테일 목록으로 이동합니다.");
+				window.location.href = "/cocktails.html";
+				return;
+			}
+
+			var randomBtn = document.getElementById("btn-another-random");
+			randomBtn.addEventListener("click", function () {
+				window.navigateToRandomCocktail(randomBtn);
+			});
+
+			// 로그인 상태 확인(window.authReadyPromise) 완료 후 상세 API를 호출해 보유 여부 배지를 정확히 표시합니다.
+			await window.authReadyPromise;
+			loadCocktailDetail(cocktailId);
+		});
+
+		async function loadCocktailDetail(cocktailId) {
+			var loadingEl = document.getElementById("detail-loading");
+			var contentEl = document.getElementById("detail-content");
+
+			try {
+				var response = await fetch("/api/cocktails/" + encodeURIComponent(cocktailId), {
+					credentials: "same-origin"
+				});
+				if (response.status === 404) {
+					alert("존재하지 않는 칵테일 레시피입니다. 목록으로 이동합니다.");
+					window.location.href = "/cocktails.html";
+					return;
+				}
+				if (!response.ok) {
+					throw new Error("HTTP " + response.status);
+				}
+
+				var cocktail = await response.json();
+				renderCocktailDetail(cocktail);
+
+				loadingEl.classList.add("d-none");
+				contentEl.classList.remove("d-none");
+			} catch (error) {
+				console.error("칵테일 상세 조회 실패:", error);
+				alert("칵테일 상세 정보를 불러오는 중 오류가 발생했습니다.");
+				window.location.href = "/cocktails.html";
+			}
+		}
+
+		function renderCocktailDetail(cocktail) {
+			var name = cocktail.name || "이름 없음";
+			var difficulty = cocktail.difficulty || "입문";
+			var diffClass = window.getDifficultyBadgeClass(difficulty);
+			var ingredientCount = Number(cocktail.ingredientCount || 0);
+			var isLoggedIn = Boolean(window.currentUser);
+
+			document.title = name + " - HomeTender";
+			document.getElementById("breadcrumb-name").textContent = name;
+			document.getElementById("detail-name").textContent = name;
+
+			var thumbEl = document.getElementById("detail-thumb");
+			thumbEl.src = cocktail.thumbUrl || "https://via.placeholder.com/600x600?text=HomeTender";
+			thumbEl.alt = name;
+
+			// 분류 및 난이도 배지
+			var badgesHtml =
+				'<span class="badge rounded-pill px-3 py-2 ' + diffClass + '">' +
+				'<i class="bi bi-bar-chart-fill me-1"></i>난이도: ' + window.escapeHtml(difficulty) + "</span>" +
+				'<span class="badge rounded-pill px-3 py-2 badge-meta">' +
+				window.escapeHtml(cocktail.alcoholic || "알코올 정보 없음") + "</span>" +
+				'<span class="badge rounded-pill px-3 py-2 badge-meta">' +
+				window.escapeHtml(cocktail.category || "카테고리 없음") + "</span>";
+			document.getElementById("detail-badges").innerHTML = badgesHtml;
+
+			document.getElementById("detail-meta-line").innerHTML =
+				'<i class="bi bi-cup-straw me-1"></i>추천 글라스: <strong>' +
+				window.escapeHtml(cocktail.glass || "정보 없음") +
+				'</strong> &nbsp;|&nbsp; <i class="bi bi-list-ul me-1"></i>필요 재료: <strong>' +
+				ingredientCount + "개</strong> &nbsp;|&nbsp; ID: " + window.escapeHtml(cocktail.cocktailId || "");
+
+			// 로그인 상태일 때만 '보유 상태' 컬럼 헤더를 표시합니다.
+			var thOwnedEl = document.getElementById("th-owned-status");
+			if (thOwnedEl) {
+				thOwnedEl.classList.toggle("d-none", !isLoggedIn);
+			}
+
+			// 정규화된 재료 테이블 렌더링 (재료명 클릭 시 역방향 검색 연결 + 로그인 시 보유 여부 배지 표시)
+			var ingredients = Array.isArray(cocktail.ingredients) ? cocktail.ingredients : [];
+			var tbodyEl = document.getElementById("detail-ingredients-body");
+
+			if (ingredients.length === 0) {
+				var emptyColspan = isLoggedIn ? 4 : 3;
+				tbodyEl.innerHTML =
+					'<tr><td colspan="' + emptyColspan + '" class="text-center text-secondary py-3">등록된 재료 정보가 없습니다.</td></tr>';
+			} else {
+				tbodyEl.innerHTML = ingredients
+					.map(function (item, idx) {
+						var ingredientName = item.ingredientName || "";
+						var measure = item.measure && item.measure.trim() ? item.measure : "적당량";
+						var searchUrl = "/cocktails.html?keyword=" + encodeURIComponent(ingredientName);
+
+						var ownedCellHtml = "";
+						if (isLoggedIn) {
+							ownedCellHtml = item.owned === true
+								? '<td class="text-center"><span class="badge rounded-pill text-bg-success"><i class="bi bi-check-circle me-1"></i>보유 중</span></td>'
+								: '<td class="text-center"><span class="badge rounded-pill text-bg-secondary">미보유</span></td>';
+						}
+
+						return (
+							"<tr>" +
+							'  <td class="text-secondary fw-semibold">' + (idx + 1) + "</td>" +
+							"  <td>" +
+							'    <a href="' + searchUrl + '" class="ingredient-link" title="' +
+							window.escapeHtml(ingredientName) + ' 재료로 칵테일 검색">' +
+							"      <span>" + window.escapeHtml(ingredientName) + "</span>" +
+							'      <i class="bi bi-search small text-warning"></i>' +
+							"    </a>" +
+							"  </td>" +
+							'  <td class="text-end text-secondary fw-medium">' + window.escapeHtml(measure) + "</td>" +
+							ownedCellHtml +
+							"</tr>"
+						);
+					})
+					.join("");
+			}
+
+			// 제조 방법 텍스트
+			var instructions = cocktail.instructions && cocktail.instructions.trim()
+				? cocktail.instructions
+				: "등록된 제조 방법 설명이 없습니다.";
+			document.getElementById("detail-instructions").textContent = instructions;
+		}
+	</script>
+</body>
+</html>

@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>HomeTender - 나만의 홈바 칵테일 레시피</title>
+	<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+	<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+	<link href="/css/style.css" rel="stylesheet">
+</head>
+<body>
+	<!-- 공통 상단 Navbar -->
+	<div id="navbar-container"></div>
+
+	<main class="container py-4 py-md-5">
+		<!-- 히어로 배너 + 통합 검색폼 + 오늘의 랜덤 칵테일 뽑기 -->
+		<section class="hero-banner mb-5">
+			<div class="row align-items-center g-4">
+				<div class="col-lg-8">
+					<span class="hero-eyebrow mb-3">
+						<i class="bi bi-stars"></i>
+						스마트 홈바 레시피 가이드
+					</span>
+					<h1 class="display-6 fw-bold mb-3">
+						집에 있는 술과 재료로<br class="d-none d-sm-inline"> 완벽한 한 잔을 찾아보세요
+					</h1>
+					<p class="text-white-50 mb-4 fs-6">
+						칵테일 이름뿐만 아니라 보유 중인 베이스 주류·재료명으로도 정규화된 레시피를 바로 검색할 수 있습니다.
+					</p>
+
+					<!-- 통합 검색폼 -->
+					<form id="hero-search-form" class="hero-search-group d-flex flex-column flex-sm-row gap-2 mb-3">
+						<div class="input-group flex-grow-1">
+							<span class="input-group-text bg-transparent border-0 text-secondary">
+								<i class="bi bi-search"></i>
+							</span>
+							<input type="text" id="hero-keyword" class="form-control"
+								   placeholder="칵테일 이름 또는 재료명 검색 (예: Mojito, Lime, Rum)"
+								   aria-label="칵테일 또는 재료 검색">
+						</div>
+						<button type="submit" class="btn btn-ht-accent px-4 py-2 rounded-3 text-nowrap">
+							<i class="bi bi-search me-1"></i>검색하기
+						</button>
+					</form>
+
+					<div class="d-flex flex-wrap align-items-center gap-2">
+						<button type="button" id="btn-random-cocktail" class="btn btn-outline-warning px-4 py-2 rounded-3 fw-semibold">
+							<i class="bi bi-shuffle me-1"></i>오늘의 랜덤 칵테일 뽑기
+						</button>
+						<a href="/cocktails.html" class="btn btn-outline-light px-4 py-2 rounded-3">
+							<i class="bi bi-grid me-1"></i>전체 레시피 둘러보기
+						</a>
+					</div>
+				</div>
+				<div class="col-lg-4 d-none d-lg-flex justify-content-center">
+					<div class="text-center p-4 rounded-4" style="background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12);">
+						<i class="bi bi-cup-straw text-warning" style="font-size: 4.5rem;"></i>
+						<p class="mt-2 mb-0 fw-semibold text-white">HomeTender Bar</p>
+						<small class="text-white-50">정규화 재료 기반 레시피 검색</small>
+					</div>
+				</div>
+			</div>
+		</section>
+
+		<!-- 인기 베이스 주류 6종 원클릭 검색 -->
+		<section class="mb-5">
+			<div class="d-flex justify-content-between align-items-center mb-3">
+				<div>
+					<h2 class="h5 fw-bold mb-1">
+						<i class="bi bi-fire text-warning me-2"></i>인기 베이스 주류로 바로 찾기
+					</h2>
+					<p class="text-secondary small mb-0">원하는 주류를 클릭하면 해당 재료가 들어간 칵테일 레시피를 즉시 검색합니다.</p>
+				</div>
+			</div>
+			<div class="d-flex flex-wrap gap-2">
+				<a href="/cocktails.html?keyword=Vodka" class="spirit-pill">
+					<i class="bi bi-droplet text-warning"></i>Vodka
+				</a>
+				<a href="/cocktails.html?keyword=Gin" class="spirit-pill">
+					<i class="bi bi-droplet text-warning"></i>Gin
+				</a>
+				<a href="/cocktails.html?keyword=Rum" class="spirit-pill">
+					<i class="bi bi-droplet text-warning"></i>Rum
+				</a>
+				<a href="/cocktails.html?keyword=Tequila" class="spirit-pill">
+					<i class="bi bi-droplet text-warning"></i>Tequila
+				</a>
+				<a href="/cocktails.html?keyword=Whiskey" class="spirit-pill">
+					<i class="bi bi-droplet text-warning"></i>Whiskey
+				</a>
+				<a href="/cocktails.html?keyword=Brandy" class="spirit-pill">
+					<i class="bi bi-droplet text-warning"></i>Brandy
+				</a>
+			</div>
+		</section>
+
+		<!-- DB 구축 현황 카드 3종 -->
+		<section class="mb-5">
+			<div class="row g-3 g-md-4">
+				<div class="col-md-4">
+					<div class="stat-card d-flex align-items-center gap-3">
+						<div class="stat-icon bg-warning-subtle text-warning-emphasis">
+							<i class="bi bi-journal-richtext"></i>
+						</div>
+						<div>
+							<div class="text-secondary small fw-semibold">등록된 칵테일 레시피</div>
+							<div class="stat-value"><span id="stat-total-cocktails">-</span><span class="fs-6 fw-normal text-secondary ms-1">건</span></div>
+						</div>
+					</div>
+				</div>
+				<div class="col-md-4">
+					<div class="stat-card d-flex align-items-center gap-3">
+						<div class="stat-icon bg-success-subtle text-success-emphasis">
+							<i class="bi bi-basket2"></i>
+						</div>
+						<div>
+							<div class="text-secondary small fw-semibold">정규화된 표준 재료</div>
+							<div class="stat-value"><span id="stat-total-ingredients">-</span><span class="fs-6 fw-normal text-secondary ms-1">종</span></div>
+						</div>
+					</div>
+				</div>
+				<div class="col-md-4">
+					<div class="stat-card d-flex align-items-center gap-3">
+						<div class="stat-icon bg-primary-subtle text-primary-emphasis">
+							<i class="bi bi-tags"></i>
+						</div>
+						<div>
+							<div class="text-secondary small fw-semibold">칵테일 카테고리</div>
+							<div class="stat-value"><span id="stat-total-categories">-</span><span class="fs-6 fw-normal text-secondary ms-1">개</span></div>
+						</div>
+					</div>
+				</div>
+			</div>
+		</section>
+
+		<!-- 대표 칵테일 6선 -->
+		<section>
+			<div class="d-flex justify-content-between align-items-end mb-3">
+				<div>
+					<h2 class="h4 fw-bold mb-1">
+						<i class="bi bi-award text-warning me-2"></i>입문자 추천 대표 칵테일 6선
+					</h2>
+					<p class="text-secondary small mb-0">재료 수가 적어 홈바에서 부담 없이 도전할 수 있는 대표 레시피입니다.</p>
+				</div>
+				<a href="/cocktails.html?sort=easy" class="btn btn-outline-dark btn-sm rounded-pill px-3">
+					더 보기 <i class="bi bi-chevron-right"></i>
+				</a>
+			</div>
+
+			<div id="featured-loading" class="text-center py-5">
+				<div class="spinner-border text-warning" role="status">
+					<span class="visually-hidden">로딩 중...</span>
+				</div>
+				<p class="text-secondary small mt-2 mb-0">대시보드 데이터를 불러오는 중입니다...</p>
+			</div>
+
+			<div id="featured-grid" class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-4 d-none"></div>
+
+			<div id="featured-empty" class="alert alert-light border text-center py-5 d-none">
+				<i class="bi bi-inbox fs-2 text-secondary d-block mb-2"></i>
+				<p class="mb-0 text-secondary">아직 DB에 적재된 칵테일 레시피가 없습니다.</p>
+			</div>
+		</section>
+	</main>
+
+	<!-- 공통 하단 Footer -->
+	<div id="footer-container"></div>
+
+	<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+	<script src="/js/common.js"></script>
+	<script>
+		document.addEventListener("DOMContentLoaded", function () {
+			var searchForm = document.getElementById("hero-search-form");
+			var keywordInput = document.getElementById("hero-keyword");
+			var randomBtn = document.getElementById("btn-random-cocktail");
+
+			// 통합 검색폼 제출 시 cocktails.html로 쿼리스트링 전달
+			searchForm.addEventListener("submit", function (event) {
+				event.preventDefault();
+				var keyword = keywordInput.value.trim();
+				if (keyword) {
+					window.location.href = "/cocktails.html?keyword=" + encodeURIComponent(keyword);
+				} else {
+					window.location.href = "/cocktails.html";
+				}
+			});
+
+			// 오늘의 랜덤 칵테일 뽑기 버튼
+			randomBtn.addEventListener("click", function () {
+				window.navigateToRandomCocktail(randomBtn);
+			});
+
+			// 메인 대시보드 요약 데이터 및 대표 칵테일 6선 조회
+			loadHomeSummary();
+		});
+
+		async function loadHomeSummary() {
+			var loadingEl = document.getElementById("featured-loading");
+			var gridEl = document.getElementById("featured-grid");
+			var emptyEl = document.getElementById("featured-empty");
+
+			try {
+				var response = await fetch("/api/cocktails/summary");
+				if (!response.ok) {
+					throw new Error("HTTP " + response.status);
+				}
+				var data = await response.json();
+
+				document.getElementById("stat-total-cocktails").textContent =
+					Number(data.totalCocktails || 0).toLocaleString();
+				document.getElementById("stat-total-ingredients").textContent =
+					Number(data.totalIngredients || 0).toLocaleString();
+				document.getElementById("stat-total-categories").textContent =
+					Number(data.totalCategories || 0).toLocaleString();
+
+				var featured = Array.isArray(data.featuredCocktails) ? data.featuredCocktails : [];
+				loadingEl.classList.add("d-none");
+
+				if (featured.length === 0) {
+					emptyEl.classList.remove("d-none");
+					return;
+				}
+
+				gridEl.innerHTML = featured.map(window.renderCocktailCard).join("");
+				gridEl.classList.remove("d-none");
+			} catch (error) {
+				console.error("대시보드 요약 조회 실패:", error);
+				loadingEl.classList.add("d-none");
+				emptyEl.classList.remove("d-none");
+				emptyEl.innerHTML =
+					'<i class="bi bi-exclamation-triangle fs-2 text-warning d-block mb-2"></i>' +
+					'<p class="mb-0 text-secondary">대시보드 데이터를 불러오는 중 오류가 발생했습니다.</p>';
+			}
+		}
+	</script>
+</body>
+</html>
